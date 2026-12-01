@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GeoResiduos · Prototipo interactivo</title>
+<style>
+:root{
+  --verde:#1B7F5A; --verde-osc:#12372A; --verde-cl:#E6F4EE; --ambar:#F2A71B; --ambar-cl:#FFF4DD;
+  --rojo:#C0392B; --rojo-cl:#FDECEA; --azul:#1F6FB2; --azul-cl:#E7F0FA; --gris:#5F6B66; --gris-cl:#F2F4F3;
+  --borde:#D9DFDC; --texto:#1C2421; --fondo:#EEF1F0; --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Roboto,"Segoe UI",Arial,sans-serif;color:var(--texto);background:var(--fondo);font-size:15px;line-height:1.4}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ambar);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* barra superior del prototipo */
+.top{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--verde-osc);color:#fff;flex-wrap:wrap}
+.top h1{font-size:17px;font-weight:600;margin-right:auto}
+.top h1 small{font-weight:400;opacity:.75;margin-left:6px}
+.tab{padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:#fff;font-size:14px}
+.tab[aria-selected=true]{background:#fff;color:var(--verde-osc);font-weight:600}
+.escena{display:flex;justify-content:center;padding:24px 12px 40px}
+.nota{max-width:340px;margin-left:28px;font-size:13.5px;color:var(--gris)}
+.nota h2{font-size:15px;color:var(--texto);margin-bottom:6px}
+.nota li{margin:4px 0 4px 16px}
+
+/* teléfono */
+.phone{width:360px;height:740px;border-radius:36px;background:#111;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);flex:none}
+.pantalla{width:100%;height:100%;border-radius:26px;background:#fff;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.status{display:flex;justify-content:space-between;padding:8px 18px 4px;font-size:12px;font-weight:600}
+.cuerpo{flex:1;overflow-y:auto;padding:0 16px 16px;position:relative}
+.appbar{display:flex;align-items:center;gap:10px;padding:8px 16px 12px}
+.appbar h2{font-size:19px;flex:1}
+.atras{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--gris-cl)}
+.nav{display:flex;border-top:1px solid var(--borde);background:#fff}
+.nav button{flex:1;padding:8px 2px 10px;font-size:11.5px;color:var(--gris);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px}
+.nav button[aria-current=page]{color:var(--verde);font-weight:700}
+.nav svg{width:22px;height:22px}
+
+/* componentes */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:12px;font-weight:700;font-size:16px}
+.btn-p{background:var(--verde);color:#fff}
+.btn-s{background:var(--verde-cl);color:var(--verde-osc)}
+.btn-a{background:var(--ambar);color:#3A2600}
+.btn-r{background:var(--rojo);color:#fff}
+.btn-o{border:2px solid var(--borde);background:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.campo{display:block;margin:12px 0}
+.campo span{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.campo input,.campo select,.campo textarea{width:100%;min-height:48px;border:1.5px solid var(--borde);border-radius:10px;padding:10px 12px;background:#fff}
+.campo textarea{min-height:84px;resize:none}
+.error{color:var(--rojo);font-size:13px;margin-top:6px;display:flex;gap:6px}
+.card{border:1px solid var(--borde);border-radius:var(--r);padding:14px;background:#fff;margin:10px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700}
+.st-PENDIENTE{background:var(--ambar-cl);color:#7A4A00}
+.st-EN_ATENCION{background:var(--azul-cl);color:#0E4675}
+.st-ATENDIDO{background:var(--verde-cl);color:var(--verde-osc)}
+.st-RECHAZADO{background:var(--rojo-cl);color:#7D1E14}
+.fila{display:flex;align-items:center;gap:10px}
+.muted{color:var(--gris);font-size:13px}
+.link{color:var(--azul);font-weight:600;text-decoration:underline}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.seg button{padding:10px 14px;border-radius:10px;border:1.5px solid var(--borde);font-weight:600;min-height:44px}
+.seg button[aria-pressed=true]{border-color:var(--verde);background:var(--verde-cl);color:var(--verde-osc)}
+.toast{position:absolute;left:12px;right:12px;top:34px;background:#fff;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:12px 14px;z-index:20;display:flex;gap:12px;animation:baja .35s ease}
+@keyframes baja{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
+.toast .ic{width:40px;height:40px;border-radius:10px;background:var(--verde);display:grid;place-items:center;flex:none}
+.modal-fondo{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:30}
+.modal{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:18px 16px 20px}
+.mapa{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--borde);background:#EEF3EF}
+.leyenda{display:flex;gap:12px;font-size:12px;color:var(--gris);margin-top:6px;flex-wrap:wrap}
+.big-estado{border-radius:18px;padding:18px;text-align:center;margin:8px 0 12px}
+.timeline{border-left:3px solid var(--borde);margin:8px 0 0 8px;padding-left:16px}
+.timeline div{position:relative;margin-bottom:12px}
+.timeline div::before{content:"";position:absolute;left:-23px;top:4px;width:11px;height:11px;border-radius:50%;background:var(--verde)}
+.foto{height:130px;border-radius:12px;background:repeating-linear-gradient(45deg,#DDE5E0,#DDE5E0 10px,#E8EEEA 10px,#E8EEEA 20px);display:grid;place-items:center;color:var(--gris);font-weight:600;border:2px dashed #B8C4BE}
+.foto.ok{background:linear-gradient(135deg,#7A8F6A,#4F6447);color:#fff;border:none}
+
+/* panel web */
+.web{width:1240px;height:760px;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15);display:flex;overflow:hidden;flex:none}
+.side{width:230px;background:var(--verde-osc);color:#DDEBE4;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.side .marca{font-weight:700;color:#fff;font-size:17px;margin:0 8px 18px;display:flex;gap:8px;align-items:center}
+.side button{text-align:left;padding:11px 12px;border-radius:10px;display:flex;gap:10px;align-items:center;font-size:14.5px}
+.side button[aria-current=page]{background:rgba(255,255,255,.14);color:#fff;font-weight:700}
+.side svg{width:19px;height:19px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.head{display:flex;align-items:center;padding:16px 24px;border-bottom:1px solid var(--borde);gap:12px}
+.head h2{font-size:20px;flex:1}
+.contenido{padding:20px 24px;overflow:auto;flex:1}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{border:1px solid var(--borde);border-radius:12px;padding:14px}
+.kpi b{font-size:26px;display:block;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:var(--gris-cl);text-align:left;padding:10px;font-size:13px;color:var(--gris)}
+td{padding:9px 10px;border-bottom:1px solid var(--borde)}
+tr.sel td{background:var(--verde-cl)}
+.dos{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+.wbtn{padding:9px 16px;border-radius:10px;font-weight:700;font-size:14px;min-height:40px}
+.wbtn-p{background:var(--verde);color:#fff}
+.wbtn-o{border:1.5px solid var(--borde)}
+.wbtn-r{background:var(--rojo-cl);color:#7D1E14}
+.filtros{display:flex;gap:10px;margin-bottom:12px}
+.filtros select,.filtros input{min-height:40px;border:1.5px solid var(--borde);border-radius:10px;padding:6px 10px}
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <h1>GeoResiduos <small>Prototipo interactivo · Grupo 10</small></h1>
+  <div role="tablist" aria-label="Vista del prototipo" style="display:flex;gap:8px">
+    <button class="tab" role="tab" data-v="ciudadano">App del ciudadano</button>
+    <button class="tab" role="tab" data-v="conductor">App del conductor</button>
+    <button class="tab" role="tab" data-v="panel">Panel municipal</button>
+  </div>
+</header>
+<main class="escena" id="escena"></main>
+
+<script>
+/* ---------------------------------------------------------------- iconos */
+const I = {
+  mapa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>',
+  reloj:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  camara:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  lista:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+  camion:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 6h11v10H2zM13 9h4l4 4v3h-8z"/><circle cx="6" cy="17.5" r="2" fill="#fff"/><circle cx="17" cy="17.5" r="2" fill="#fff"/></svg>',
+  alerta:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  atras:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  campana:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+  ruta:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>',
+  grafico:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  mega:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10v4h4l7 4V6L7 10z"/><path d="M18 9a4 4 0 0 1 0 6"/></svg>',
+  grupo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c1-3.5 3.8-5 7-5s6 1.5 7 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.3 2.2 4 5"/></svg>',
+  gps:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>',
+  check:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>',
+};
+
+/* ---------------------------------------------------------------- estado */
+const S = {
+  vista:'ciudadano',
+  c:{ pantalla:'login', logueado:false, recuperarEnviado:false, sector:'A', avance:0.18, anim:null, avisado:false, toast:false,
+      rep:{foto:false, desc:'', error:'', enviado:null}, detalle:null, notif:true },
+  d:{ estado:'PROGRAMADO', pantalla:'ruta', seg:0, timer:null, modal:null, motivo:'', inc:{tipo:'BLOQUEO', desc:'', error:'', ok:false}, offline:false, cola:0 },
+  p:{ pantalla:'monitoreo', sel:2, modal:null, motivo:'', error:'', comunicado:{enviado:false}, conductorNuevo:false, informe:false },
+  reportes:[
+    {id:'R-0012', tipo:'BASURA', sector:'Sector A - Centro', desc:'Bolsas acumuladas en la esquina del parque', fecha:'23/11 08:40', estado:'PENDIENTE', resp:'', autor:'Ana T.', hist:[['23/11 08:40','Registrado (Pendiente)']]},
+    {id:'R-0011', tipo:'BASURA', sector:'Sector A - Centro', desc:'Desmonte y basura junto al mercado', fecha:'22/11 17:15', estado:'EN_ATENCION', resp:'Carlos Huamán', autor:'Jorge M.', hist:[['22/11 17:15','Registrado (Pendiente)'],['22/11 18:02','Asignado a Carlos Huamán']]},
+    {id:'R-0010', tipo:'BLOQUEO', sector:'Sector B - Norte', desc:'Calle cerrada por obra de agua', fecha:'21/11 07:30', estado:'PENDIENTE', resp:'', autor:'Pedro Q. (conductor)', hist:[['21/11 07:30','Registrado (Pendiente)']]},
+    {id:'R-0009', tipo:'BASURA', sector:'Sector A - Centro', desc:'Punto crítico frente al colegio', fecha:'19/11 09:05', estado:'ATENDIDO', resp:'Carlos Huamán', autor:'Ana T.', hist:[['19/11 09:05','Registrado (Pendiente)'],['19/11 10:10','Asignado a Carlos Huamán'],['19/11 12:30','Atendido: se recogieron 6 bolsas']]},
+    {id:'R-0008', tipo:'BASURA', sector:'Sector B - Norte', desc:'Foto sin basura visible', fecha:'18/11 16:20', estado:'RECHAZADO', resp:'', autor:'Rosa S.', hist:[['18/11 16:20','Registrado (Pendiente)'],['18/11 17:00','Rechazado: la foto no muestra acumulación']]},
+  ],
+};
+const EST = {PENDIENTE:'Pendiente', EN_ATENCION:'En atención', ATENDIDO:'Atendido', RECHAZADO:'Rechazado'};
+const misReportes = () => S.reportes.filter(r => r.autor === 'Ana T.');
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+/* ---------------------------------------------------------------- mapa SVG */
+const RUTA = [[40,330],[40,250],[120,250],[120,170],[220,170],[220,90],[300,90]];
+const CASA = [200,170+0]; // la casa de Ana está sobre la ruta
+const M_POR_PX = 3.2;     // escala: 1 px = 3,2 m
+function largo(p){let l=0;for(let i=1;i<p.length;i++)l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return l}
+function punto(t){const L=largo(RUTA)*t;let a=0;for(let i=1;i<RUTA.length;i++){const s=Math.hypot(RUTA[i][0]-RUTA[i-1][0],RUTA[i][1]-RUTA[i-1][1]);if(a+s>=L){const k=(L-a)/s;return[RUTA[i-1][0]+(RUTA[i][0]-RUTA[i-1][0])*k,RUTA[i-1][1]+(RUTA[i][1]-RUTA[i-1][1])*k]}a+=s}return RUTA[RUTA.length-1]}
+function distanciaCasa(){const [x,y]=punto(S.c.avance);return Math.round(Math.hypot(x-CASA[0],y-CASA[1])*M_POR_PX)}
+function mapaSVG(alto=300, conCasa=true, extra=''){
+  const [tx,ty]=punto(S.c.avance);
+  const calles=[]; for(let x=0;x<=340;x+=40)calles.push(`<line x1="${x}" y1="0" x2="${x}" y2="400" stroke="#fff" stroke-width="9"/>`);
+  for(let y=10;y<=400;y+=40)calles.push(`<line x1="0" y1="${y}" x2="340" y2="${y}" stroke="#fff" stroke-width="9"/>`);
+  const ruta=RUTA.map(p=>p.join(',')).join(' ');
+  return `<svg viewBox="0 30 328 ${alto}" width="100%" role="img" aria-label="Mapa con la ruta del camión y tu dirección">
+    <rect x="0" y="0" width="340" height="400" fill="#E4ECE6"/>
+    ${calles.join('')}
+    <rect x="245" y="196" width="70" height="70" rx="8" fill="#CFE6D2"/><text x="280" y="235" font-size="10" text-anchor="middle" fill="#4C6B55">Parque</text>
+    <polyline points="${ruta}" fill="none" stroke="#1B7F5A" stroke-width="5" stroke-dasharray="2 7" stroke-linecap="round" opacity=".55"/>
+    ${conCasa?`<circle cx="${CASA[0]}" cy="${CASA[1]}" r="${300/M_POR_PX}" fill="#F2A71B" opacity=".12" stroke="#F2A71B" stroke-dasharray="4 4"/>
+    <g transform="translate(${CASA[0]-12},${CASA[1]-30})"><path d="M12 0C5 0 0 5 0 11c0 8 12 19 12 19s12-11 12-19C24 5 19 0 12 0z" fill="#C0392B"/><path d="M6 12l6-5 6 5v6H6z" fill="#fff"/></g>`:''}
+    ${extra}
+    <g transform="translate(${tx-15},${ty-15})"><circle cx="15" cy="15" r="16" fill="#1B7F5A" stroke="#fff" stroke-width="3"/>
+      <g transform="translate(5,5) scale(.85)" color="#fff">${I.camion.replace('<svg','<svg width="24" height="24"')}</g></g>
+  </svg>`;
+}
+
+/* ---------------------------------------------------------------- APP CIUDADANO */
+function navC(actual){
+  const it=[['mapa','Mapa',I.mapa],['horarios','Horarios',I.reloj],['reportar','Reportar',I.camara],['mis','Mis reportes',I.lista],['perfil','Perfil',I.user]];
+  return `<nav class="nav" aria-label="Navegación principal">${it.map(([k,t,ic])=>`<button data-c="${k}" ${actual===k?'aria-current="page"':''}>${ic}<span>${t}</span></button>`).join('')}</nav>`;
+}
+function pantallaC(){
+  const c=S.c, p=c.pantalla;
+  if(p==='login') return `<div class="cuerpo" style="padding-top:40px">
+      <div style="text-align:center;margin-bottom:22px"><div style="width:72px;height:72px;border-radius:20px;background:var(--verde);margin:0 auto 12px;display:grid;place-items:center;color:#fff">${I.camion.replace('<svg','<svg width="40" height="40"')}</div>
+      <h2 style="font-size:24px">GeoResiduos</h2><p class="muted">Sabe cuándo pasa el camión de basura</p></div>
+      <label class="campo"><span>Correo electrónico</span><input id="lg-correo" type="email" value="ana@correo.com" autocomplete="email"></label>
+      <label class="campo"><span>Contraseña</span><input id="lg-clave" type="password" value="••••••••" autocomplete="current-password"></label>
+      <button class="btn btn-p" data-acc="login" style="margin-top:18px">Iniciar sesión</button>
+      <p style="text-align:center;margin-top:16px"><button class="link" data-c="recuperar">¿Olvidaste tu contraseña?</button></p>
+      <p style="text-align:center;margin-top:28px" class="muted">¿No tienes cuenta? <button class="link">Regístrate</button></p></div>`;
+  if(p==='recuperar') return `${barra('Recuperar contraseña','login')}<div class="cuerpo">
+      ${c.recuperarEnviado?`<div class="card" style="background:var(--verde-cl);border-color:#B9DCCB" role="status"><b>Revisa tu correo</b><p class="muted" style="margin-top:4px">Si el correo está registrado, recibirás un enlace para crear una nueva contraseña. El enlace vence en 30 minutos.</p></div>
+      <button class="btn btn-s" data-c="login" style="margin-top:12px">Volver a iniciar sesión</button>`:
+      `<p class="muted" style="margin:4px 0 8px">Escribe el correo con el que te registraste y te enviaremos un enlace.</p>
+      <label class="campo"><span>Correo electrónico</span><input type="email" value="ana@correo.com"></label>
+      <button class="btn btn-p" data-acc="recuperar" style="margin-top:10px">Enviar enlace</button>`}</div>`;
+  if(p==='mapa'){
+    const d=distanciaCasa(), cerca=d<=300;
+    return `${c.toast?toastAviso():''}<div class="appbar"><h2>Hola, Ana</h2><button class="atras" aria-label="Notificaciones">${I.campana.replace('<svg','<svg width="22" height="22"')}</button></div>
+    <div class="cuerpo">
+      <div class="mapa">${mapaSVG(300)}</div>
+      <div class="leyenda"><span>● <span style="color:var(--verde)">Camión</span></span><span>● <span style="color:var(--rojo)">Tu casa</span></span><span>○ Zona de aviso 300 m</span></div>
+      <div class="card" aria-live="polite">
+        <div class="fila"><span class="chip ${cerca?'st-ATENDIDO':'st-EN_ATENCION'}">${cerca?'Cerca de tu casa':'En ruta'}</span><span class="muted" style="margin-left:auto">Actualizado hace 2 s</span></div>
+        <div class="fila" style="margin-top:10px"><div style="font-size:30px;font-weight:800;white-space:nowrap">${d} m</div><div class="muted">de tu casa<br>Camión EGA-101 · Ruta Centro 1</div></div>
+      </div>
+      <button class="btn ${c.anim?'btn-o':'btn-s'}" data-acc="simular">${c.anim?'Detener':'Ver recorrido en vivo'}</button>
+    </div>${navC('mapa')}`;
+  }
+  if(p==='horarios'){
+    const H={A:[['Lunes','07:00 – 10:00'],['Jueves','07:00 – 10:00']],B:[['Martes','08:00 – 11:00'],['Viernes','08:00 – 11:00']]};
+    return `<div class="appbar"><h2>Horarios de recojo</h2></div><div class="cuerpo">
+      <p class="muted">Elige tu sector</p>
+      <div class="seg" role="group" aria-label="Sector">
+        <button data-acc="sector" data-v="A" aria-pressed="${c.sector==='A'}">Sector A · Centro</button>
+        <button data-acc="sector" data-v="B" aria-pressed="${c.sector==='B'}">Sector B · Norte</button></div>
+      <div class="card" style="background:var(--verde-cl);border-color:#B9DCCB"><span class="muted">Próximo recojo</span><div style="font-size:22px;font-weight:800;margin-top:2px">${H[c.sector][0][0]}, ${H[c.sector][0][1].split(' ')[0]}</div><span class="muted">Saca tu basura cuando recibas el aviso.</span></div>
+      ${H[c.sector].map(([d,h])=>`<div class="card fila">${I.reloj.replace('<svg','<svg width="24" height="24" style="color:var(--verde)"')}<div><b>${d}</b><div class="muted">${h} · Ruta ${c.sector==='A'?'Centro 1':'Norte 1'}</div></div></div>`).join('')}
+      <div class="card fila" style="background:var(--ambar-cl);border-color:#F3D9A4">${I.mega.replace('<svg','<svg width="24" height="24"')}<div><b>Comunicado</b><div class="muted">El jueves el recojo en el Sector A empezará a las 08:00.</div></div></div>
+    </div>${navC('horarios')}`;
+  }
+  if(p==='reportar'){
+    const r=c.rep;
+    if(r.enviado) return `<div class="appbar"><h2>Reporte enviado</h2></div><div class="cuerpo" style="text-align:center;padding-top:30px">
+      <div style="width:84px;height:84px;border-radius:50%;background:var(--verde-cl);color:var(--verde);display:grid;place-items:center;margin:0 auto">${I.check.replace('width="20" height="20"','width="44" height="44"')}</div>
+      <h3 style="margin-top:14px;font-size:20px">¡Gracias, Ana!</h3><p class="muted" style="margin:6px 0 4px">Tu reporte quedó registrado con el código</p>
+      <div style="font-size:26px;font-weight:800">${r.enviado}</div><p class="muted" style="margin:10px 0 22px">Estado: <span class="chip st-PENDIENTE">Pendiente</span><br>Te avisaremos cuando cambie.</p>
+      <button class="btn btn-p" data-c="mis">Ver mis reportes</button><button class="btn btn-o" style="margin-top:10px" data-acc="nuevo">Hacer otro reporte</button></div>${navC('reportar')}`;
+    return `<div class="appbar"><h2>Reportar basura acumulada</h2></div><div class="cuerpo">
+      <span class="muted">1. Foto del lugar (obligatoria)</span>
+      <button class="foto ${r.foto?'ok':''}" style="width:100%;margin:6px 0" data-acc="foto" aria-label="Tomar foto">${r.foto?'Foto tomada ✓  (toca para repetir)':I.camara.replace('<svg','<svg width="30" height="30"')+'<br>Tomar foto'}</button>
+      <div class="card fila" style="padding:10px 12px">${I.gps.replace('<svg','<svg width="22" height="22" style="color:var(--verde)"')}<div><b>Ubicación detectada</b><div class="muted">Jr. Ancash, cuadra 3 · precisión 8 m</div></div></div>
+      <label class="campo"><span>2. Describe el lugar</span><textarea id="rp-desc" placeholder="Ej.: bolsas acumuladas junto al poste, frente al parque">${esc(r.desc)}</textarea></label>
+      ${r.error?`<div class="error" role="alert">${I.alerta.replace('<svg','<svg width="16" height="16"')}${r.error}</div>`:''}
+      <button class="btn btn-p" data-acc="enviar" style="margin-top:12px">Enviar reporte</button>
+    </div>${navC('reportar')}`;
+  }
+  if(p==='mis'){
+    if(c.detalle){const r=S.reportes.find(x=>x.id===c.detalle);
+      return `${barra('Reporte '+r.id,'mis')}<div class="cuerpo"><div class="foto ok" style="height:150px">Foto del reporte</div>
+      <div class="fila" style="margin:12px 0 4px"><span class="chip st-${r.estado}">${EST[r.estado]}</span><span class="muted" style="margin-left:auto">${r.fecha}</span></div>
+      <p>${esc(r.desc)}</p><h3 style="font-size:15px;margin:16px 0 6px">Seguimiento</h3>
+      <div class="timeline">${r.hist.map(([f,t])=>`<div><b>${t}</b><div class="muted">${f}</div></div>`).join('')}</div></div>${navC('mis')}`;}
+    return `<div class="appbar"><h2>Mis reportes</h2></div><div class="cuerpo">
+      ${misReportes().map(r=>`<button class="card fila" style="width:100%;text-align:left" data-acc="detalle" data-v="${r.id}">
+        <div class="foto ok" style="width:56px;height:56px;flex:none;font-size:0"></div>
+        <div style="flex:1"><b>${r.id}</b><div class="muted">${esc(r.desc.slice(0,34))}…</div><div class="muted">${r.fecha}</div></div>
+        <span class="chip st-${r.estado}">${EST[r.estado]}</span></button>`).join('')}
+    </div>${navC('mis')}`;
+  }
+  if(p==='perfil') return `<div class="appbar"><h2>Mi perfil</h2></div><div class="cuerpo">
+      <div class="card fila"><div style="width:48px;height:48px;border-radius:50%;background:var(--verde-cl);display:grid;place-items:center;color:var(--verde)">${I.user.replace('<svg','<svg width="26" height="26"')}</div><div><b>Ana Torres</b><div class="muted">ana@correo.com</div></div></div>
+      <h3 style="font-size:15px;margin:14px 0 4px">Mi dirección para avisos</h3>
+      <div class="mapa" style="height:150px">${mapaSVG(150,true)}</div>
+      <div class="card"><b>Casa</b><div class="muted">Jr. Ancash, cuadra 3 · Sector A - Centro</div><button class="link" style="margin-top:6px">Cambiar en el mapa</button></div>
+      <div class="card fila"><div style="flex:1"><b>Aviso cuando el camión esté cerca</b><div class="muted">Notificación a 300 m de tu casa</div></div>
+        <button role="switch" aria-checked="${c.notif}" data-acc="notif" aria-label="Activar avisos" style="width:52px;height:30px;border-radius:999px;background:${c.notif?'var(--verde)':'#C5CDC9'};position:relative"><span style="position:absolute;top:3px;${c.notif?'right:3px':'left:3px'};width:24px;height:24px;border-radius:50%;background:#fff"></span></button></div>
+      <button class="btn btn-o" data-acc="salir" style="margin-top:10px">Cerrar sesión</button></div>${navC('perfil')}`;
+}
+function barra(t,vuelve){return `<div class="appbar"><button class="atras" aria-label="Volver" data-c="${vuelve}" data-back="1">${I.atras}</button><h2>${t}</h2></div>`}
+function toastAviso(){return `<div class="toast" role="alert"><div class="ic" style="color:#fff">${I.camion.replace('<svg','<svg width="24" height="24"')}</div>
+  <div style="flex:1"><div class="fila"><b>GeoResiduos</b><span class="muted" style="margin-left:auto">ahora</span></div><b style="display:block">El camión está cerca</b><span class="muted" style="color:var(--texto)">Está a menos de 300 m de tu casa. ¡Saca tu basura!</span></div></div>`}
+
+/* ---------------------------------------------------------------- APP CONDUCTOR */
+function navD(a){const it=[['ruta','Mi ruta',I.ruta],['incidencia','Incidencia',I.alerta],['perfil','Perfil',I.user]];
+  return `<nav class="nav" aria-label="Navegación del conductor">${it.map(([k,t,ic])=>`<button data-d="${k}" ${a===k?'aria-current="page"':''}>${ic}<span>${t}</span></button>`).join('')}</nav>`}
+function hhmmss(s){return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')}
+function pantallaD(){
+  const d=S.d;
+  if(d.pantalla==='incidencia'){
+    if(d.inc.ok) return `<div class="appbar"><h2>Incidencia enviada</h2></div><div class="cuerpo" style="text-align:center;padding-top:40px">
+      <div style="width:84px;height:84px;border-radius:50%;background:var(--verde-cl);color:var(--verde);display:grid;place-items:center;margin:0 auto">${I.check.replace('width="20" height="20"','width="44" height="44"')}</div>
+      <h3 style="margin:14px 0 6px">La central ya fue avisada</h3><p class="muted">Código R-0013 · con tu ubicación actual</p>
+      <button class="btn btn-p" style="margin-top:24px" data-acc="volverRuta">Volver a mi ruta</button></div>${navD('incidencia')}`;
+    return `<div class="appbar"><h2>Reportar incidencia</h2></div><div class="cuerpo">
+      <p class="muted">¿Qué pasó? Elige una opción</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0">
+        ${[['BLOQUEO','Calle bloqueada'],['FALLA','Falla mecánica']].map(([k,t])=>`<button data-acc="tipoInc" data-v="${k}" aria-pressed="${d.inc.tipo===k}" style="min-height:96px;border-radius:14px;border:2.5px solid ${d.inc.tipo===k?'var(--ambar)':'var(--borde)'};background:${d.inc.tipo===k?'var(--ambar-cl)':'#fff'};font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">${(k==='BLOQUEO'?I.alerta:I.camion).replace('<svg','<svg width="30" height="30"')}${t}</button>`).join('')}</div>
+      <label class="campo"><span>Detalle breve</span><textarea id="inc-desc" placeholder="Ej.: obra en Jr. Puno, no se puede pasar">${esc(d.inc.desc)}</textarea></label>
+      <div class="card fila" style="padding:10px 12px">${I.gps.replace('<svg','<svg width="22" height="22" style="color:var(--verde)"')}<div><b>Se enviará tu ubicación</b><div class="muted">Av. Giráldez cdra. 5 · precisión 6 m</div></div></div>
+      ${d.inc.error?`<div class="error" role="alert">${I.alerta.replace('<svg','<svg width="16" height="16"')}${d.inc.error}</div>`:''}
+      <button class="btn btn-a" data-acc="enviarInc" style="margin-top:12px">Enviar incidencia</button></div>${navD('incidencia')}`;
+  }
+  if(d.pantalla==='perfil') return `<div class="appbar"><h2>Perfil</h2></div><div class="cuerpo">
+      <div class="card"><b>Carlos Huamán</b><div class="muted">Conductor · Camión EGA-101</div></div>
+      <div class="card"><b>Conexión</b><div class="muted" style="margin:4px 0 8px">Estado de la señal del teléfono</div>
+      <button class="btn ${d.offline?'btn-a':'btn-o'}" data-acc="offline">${d.offline?'Volver a conectar':'Desconectar'}</button></div>
+      <button class="btn btn-o" style="margin-top:10px">Cerrar sesión</button></div>${navD('perfil')}`;
+  const col={PROGRAMADO:['var(--gris-cl)','var(--texto)','Ruta programada'],INICIADO:['var(--verde)','#fff','EN RUTA'],PAUSADO:['var(--ambar)','#3A2600','RUTA EN PAUSA'],FINALIZADO:['var(--verde-osc)','#fff','RUTA FINALIZADA']}[d.estado];
+  let botones='';
+  if(d.estado==='PROGRAMADO') botones=`<button class="btn btn-p" style="min-height:64px;font-size:19px" data-acc="iniciar">${I.gps.replace('<svg','<svg width="24" height="24"')} Iniciar ruta</button>`;
+  if(d.estado==='INICIADO') botones=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn btn-a" style="min-height:64px" data-acc="pausar">Pausar</button><button class="btn btn-o" style="min-height:64px" data-acc="pedirFin">Finalizar</button></div>`;
+  if(d.estado==='PAUSADO') botones=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn btn-p" style="min-height:64px" data-acc="reanudar">Reanudar</button><button class="btn btn-o" style="min-height:64px" data-acc="pedirFin">Finalizar</button></div>`;
+  if(d.estado==='FINALIZADO') botones=`<div class="card" style="text-align:center"><b>Buen trabajo</b><div class="muted">Recorrido de ${hhmmss(d.seg)} registrado</div></div>`;
+  const modal = d.modal==='fin'?`<div class="modal-fondo"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+      <h3 id="mt" style="font-size:18px">¿Finalizar la ruta?</h3>
+      ${d.estado==='PAUSADO'?`<p class="muted" style="margin:6px 0">La ruta está en pausa. Indica el motivo para finalizarla.</p>
+      <div class="seg">${['Falla del camión','Ruta cubierta','Otro'].map(m=>`<button data-acc="motivo" data-v="${m}" aria-pressed="${d.motivo===m}">${m}</button>`).join('')}</div>
+      ${d.error?`<div class="error" role="alert">${d.error}</div>`:''}`:`<p class="muted" style="margin:6px 0 10px">Se dejará de enviar tu ubicación y los vecinos ya no recibirán avisos.</p>`}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button class="btn btn-o" data-acc="cancelarFin">Cancelar</button><button class="btn btn-r" data-acc="finalizar">Finalizar</button></div></div></div>`:'';
+  return `${modal}<div class="appbar"><h2>Mi ruta de hoy</h2></div><div class="cuerpo">
+    ${d.offline&&d.estado!=='PROGRAMADO'?`<div class="card fila" role="status" style="background:var(--ambar-cl);border-color:#F3D9A4;padding:10px 12px">${I.alerta.replace('<svg','<svg width="20" height="20"')}<div><b>Sin conexión</b><div class="muted">${d.cola} ubicaciones guardadas. Se enviarán al reconectar.</div></div></div>`:''}
+    <div class="big-estado" style="background:${col[0]};color:${col[1]}" aria-live="polite"><div style="font-size:14px;font-weight:700;letter-spacing:.06em">${col[2]}</div>
+      <div style="font-size:38px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums">${hhmmss(d.seg)}</div>
+      ${d.estado==='INICIADO'?`<div style="font-size:13px;margin-top:2px">● Enviando ubicación cada 3 s</div>`:''}</div>
+    <div class="card"><div class="fila"><b style="flex:1">Ruta Centro 1</b><span class="muted">Sector A</span></div><div class="muted">Camión EGA-101 · Lunes 07:00 – 10:00 · 3 puntos</div>
+      <div class="mapa" style="margin-top:10px">${mapaSVG(170,false)}</div></div>
+    ${botones}
+    ${d.estado!=='FINALIZADO'&&d.estado!=='PROGRAMADO'?`<button class="btn btn-s" style="margin-top:10px" data-d="incidencia">${I.alerta.replace('<svg','<svg width="20" height="20"')} Reportar incidencia</button>`:''}
+  </div>${navD('ruta')}`;
+}
+
+/* ---------------------------------------------------------------- PANEL MUNICIPAL */
+function sideP(a){const it=[['monitoreo','Monitoreo',I.mapa],['reportes','Reportes',I.lista],['programacion','Programación',I.ruta],['conductores','Conductores',I.grupo],['comunicados','Comunicados',I.mega],['informes','Informes',I.grafico]];
+  return `<nav class="side" aria-label="Menú del panel"><div class="marca">${I.camion.replace('<svg','<svg width="24" height="24"')} GeoResiduos</div>
+  ${it.map(([k,t,ic])=>`<button data-p="${k}" ${a===k?'aria-current="page"':''}>${ic}${t}</button>`).join('')}
+  <div style="margin-top:auto;font-size:13px;padding:8px 12px;opacity:.8">Lucía Rojas<br>Administradora</div></nav>`}
+function pantallaP(){
+  const p=S.p, pa=p.pantalla; let h='', cont='';
+  if(pa==='monitoreo'){h='Monitoreo en tiempo real';
+    const pend=S.reportes.filter(r=>r.estado==='PENDIENTE').length;
+    cont=`<div class="kpis"><div class="kpi"><span class="muted">Recorridos en curso</span><b>1</b></div><div class="kpi"><span class="muted">Programados hoy</span><b>2</b></div><div class="kpi"><span class="muted">Reportes pendientes</span><b style="color:#7A4A00">${pend}</b></div><div class="kpi"><span class="muted">Avisos enviados hoy</span><b>38</b></div></div>
+    <div class="dos"><div class="mapa">${mapaSVG(300,false,`<g transform="translate(255,320)"><circle r="13" fill="#5F6B66" stroke="#fff" stroke-width="3"/></g><g transform="translate(120,90)"><circle r="8" fill="#F2A71B" stroke="#fff" stroke-width="2"/></g><g transform="translate(60,170)"><circle r="8" fill="#F2A71B" stroke="#fff" stroke-width="2"/></g>`)}</div>
+    <div><table><thead><tr><th>Camión</th><th>Ruta</th><th>Estado</th><th>Última posición</th></tr></thead><tbody>
+      <tr><td><b>EGA-101</b><div class="muted">Carlos Huamán</div></td><td>Centro 1</td><td><span class="chip st-ATENDIDO">En ruta</span></td><td>hace 2 s</td></tr>
+      <tr><td><b>EGA-102</b><div class="muted">Pedro Quispe</div></td><td>Norte 1</td><td><span class="chip" style="background:var(--gris-cl)">Programado</span></td><td>—</td></tr></tbody></table>
+      <div class="leyenda" style="margin-top:12px"><span>● <span style="color:var(--verde)">Camión en ruta</span></span><span>● <span style="color:var(--gris)">Camión detenido</span></span><span>● <span style="color:#B07400">Reporte pendiente</span></span></div></div></div>`;}
+  if(pa==='reportes'){h='Reportes vecinales';
+    const r=S.reportes[p.sel];
+    let acciones='';
+    if(r.estado==='PENDIENTE') acciones=`<label class="campo"><span>Asignar responsable</span><select id="resp"><option>Carlos Huamán (EGA-101)</option><option>Pedro Quispe (EGA-102)</option></select></label>
+      <div class="fila"><button class="wbtn wbtn-p" data-acc="asignar">Asignar y pasar a En atención</button><button class="wbtn wbtn-r" data-acc="pedirRechazo">Rechazar</button></div>`;
+    if(r.estado==='EN_ATENCION') acciones=`<p class="muted">Asignado a <b>${r.resp}</b>. El responsable registra la atención desde su app.</p><div class="fila" style="margin-top:8px"><button class="wbtn wbtn-r" data-acc="pedirRechazo">Rechazar</button></div>`;
+    if(r.estado==='ATENDIDO'||r.estado==='RECHAZADO') acciones=`<button class="wbtn wbtn-o" data-acc="pedirReabrir">Reabrir reporte</button>`;
+    const modal = p.modal?`<div class="modal-fondo" style="align-items:center;justify-content:center;border-radius:12px"><div class="card" role="dialog" aria-modal="true" style="width:420px">
+      <h3>${p.modal==='rechazo'?'Rechazar reporte':'Reabrir reporte'} ${r.id}</h3><p class="muted" style="margin:4px 0">El motivo quedará en el historial y lo verá el vecino.</p>
+      <label class="campo"><span>Motivo (obligatorio)</span><textarea id="motivo">${esc(p.motivo)}</textarea></label>
+      ${p.error?`<div class="error" role="alert">${p.error}</div>`:''}
+      <div class="fila" style="justify-content:flex-end;margin-top:8px"><button class="wbtn wbtn-o" data-acc="cerrarModal">Cancelar</button><button class="wbtn ${p.modal==='rechazo'?'wbtn-r':'wbtn-p'}" data-acc="confirmarModal">Confirmar</button></div></div></div>`:'';
+    cont=`<div style="position:relative">${modal}<div class="filtros"><select aria-label="Estado"><option>Todos los estados</option></select><select aria-label="Sector"><option>Todos los sectores</option></select><input placeholder="Buscar código o descripción" style="flex:1"></div>
+    <div class="dos"><table><thead><tr><th>Código</th><th>Tipo</th><th>Sector</th><th>Fecha</th><th>Estado</th></tr></thead><tbody>
+    ${S.reportes.map((x,i)=>`<tr class="${i===p.sel?'sel':''}" data-acc="selRep" data-v="${i}" style="cursor:pointer"><td><b>${x.id}</b></td><td>${x.tipo==='BASURA'?'Basura':x.tipo==='BLOQUEO'?'Bloqueo':'Falla'}</td><td>${x.sector.split(' - ')[0]}</td><td>${x.fecha}</td><td><span class="chip st-${x.estado}">${EST[x.estado]}</span></td></tr>`).join('')}</tbody></table>
+    <div class="card" style="margin:0"><div class="fila"><h3 style="flex:1">${r.id}</h3><span class="chip st-${r.estado}">${EST[r.estado]}</span></div>
+      <div class="foto ${r.tipo==='BASURA'?'ok':''}" style="height:120px;margin:10px 0">${r.tipo==='BASURA'?'Foto del reporte':'Sin foto (incidencia de ruta)'}</div>
+      <p>${esc(r.desc)}</p><p class="muted" style="margin:4px 0 10px">${r.sector} · por ${r.autor}</p>${acciones}
+      <h4 style="margin:14px 0 6px">Historial</h4><div class="timeline">${r.hist.map(([f,t])=>`<div><b style="font-size:13.5px">${t}</b><div class="muted">${f}</div></div>`).join('')}</div></div></div></div>`;}
+  if(pa==='programacion'){h='Rutas, horarios y asignaciones';
+    cont=`<div class="dos"><div><table><thead><tr><th>Ruta</th><th>Sector</th><th>Horario</th><th>Camión / conductor</th></tr></thead><tbody>
+      <tr><td><b>Centro 1</b></td><td>A - Centro</td><td>Lun y Jue 07:00–10:00</td><td>EGA-101 · Carlos Huamán</td></tr>
+      <tr><td><b>Norte 1</b></td><td>B - Norte</td><td>Mar y Vie 08:00–11:00</td><td>EGA-102 · Pedro Quispe</td></tr></tbody></table>
+      <button class="wbtn wbtn-p" style="margin-top:14px">+ Nueva ruta</button></div>
+      <div class="card" style="margin:0"><h3>Asignar camión</h3><label class="campo"><span>Conductor</span><select><option>Carlos Huamán</option><option>Pedro Quispe</option></select></label>
+      <label class="campo"><span>Camión disponible</span><select><option>EGA-101</option><option>EGA-102</option></select></label>
+      <label class="campo"><span>Desde</span><input value="01/12/2026" aria-label="Fecha de inicio"></label>
+      <p class="muted">Un conductor solo puede tener un camión vigente; la asignación anterior se cierra automáticamente.</p>
+      <button class="wbtn wbtn-p" style="margin-top:10px">Guardar asignación</button></div></div>`;}
+  if(pa==='conductores'){h='Cuentas de conductores';
+    cont=`<div class="fila" style="margin-bottom:12px"><button class="wbtn wbtn-p" data-acc="nuevoCond">+ Nuevo conductor</button></div>
+    ${p.conductorNuevo?`<div class="card" style="max-width:560px"><h3>Nuevo conductor</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="campo"><span>Nombres</span><input value=""></label><label class="campo"><span>Apellidos</span><input></label></div>
+      <label class="campo"><span>Correo</span><input type="email"></label><p class="muted">Se enviará un enlace para que el conductor cree su contraseña.</p><button class="wbtn wbtn-p" style="margin-top:10px" data-acc="nuevoCond">Crear cuenta</button></div>`:''}
+    <table><thead><tr><th>Conductor</th><th>Correo</th><th>Camión vigente</th><th>Estado</th><th></th></tr></thead><tbody>
+      <tr><td><b>Carlos Huamán</b></td><td>carlos@muni-demo.test</td><td>EGA-101</td><td><span class="chip st-ATENDIDO">Activo</span></td><td><button class="link">Editar</button> · <button class="link">Desactivar</button></td></tr>
+      <tr><td><b>Pedro Quispe</b></td><td>pedro@muni-demo.test</td><td>EGA-102</td><td><span class="chip st-ATENDIDO">Activo</span></td><td><button class="link">Editar</button> · <button class="link">Desactivar</button></td></tr></tbody></table>`;}
+  if(pa==='comunicados'){h='Comunicados a vecinos';
+    cont=p.comunicado.enviado?`<div class="card" style="max-width:560px;background:var(--verde-cl);border-color:#B9DCCB" role="status"><h3>Comunicado enviado</h3><p class="muted" style="margin-top:4px">Se generaron 1 248 avisos para los dispositivos activos del distrito de Huancayo.</p><button class="wbtn wbtn-o" style="margin-top:10px" data-acc="otroCom">Redactar otro</button></div>`:
+    `<div class="dos"><div class="card" style="margin:0"><label class="campo"><span>Distrito</span><select><option>Huancayo</option></select></label>
+      <label class="campo"><span>Título</span><input value="Cambio de horario"></label>
+      <label class="campo"><span>Mensaje</span><textarea>El jueves el recojo en el Sector A empezará a las 08:00.</textarea></label>
+      <button class="wbtn wbtn-p" data-acc="enviarCom">Enviar a 1 248 dispositivos</button></div>
+      <div><p class="muted" style="margin-bottom:8px">Vista previa en el celular</p><div class="card fila" style="box-shadow:0 6px 18px rgba(0,0,0,.12)"><div style="width:40px;height:40px;border-radius:10px;background:var(--ambar);display:grid;place-items:center">${I.mega.replace('<svg','<svg width="22" height="22"')}</div><div><b>Cambio de horario</b><div class="muted">El jueves el recojo en el Sector A empezará a las 08:00.</div></div></div></div></div>`;}
+  if(pa==='informes'){h='Informe mensual';
+    cont=`<div class="filtros"><select aria-label="Mes"><option>Noviembre 2026</option></select><button class="wbtn wbtn-p" data-acc="pdf">Descargar PDF</button></div>
+    ${p.informe?`<div class="card" role="status" style="background:var(--verde-cl);border-color:#B9DCCB;max-width:560px">Se generó <b>informe-2026-11.pdf</b> </div>`:''}
+    <div class="kpis"><div class="kpi"><span class="muted">Recorridos finalizados</span><b>34</b></div><div class="kpi"><span class="muted">Reportes atendidos</span><b>21</b></div><div class="kpi"><span class="muted">Tiempo medio de atención</span><b>4,2 h</b></div><div class="kpi"><span class="muted">Avisos de proximidad</span><b>1 905</b></div></div>
+    <div class="card"><h3 style="margin-bottom:10px">Reportes atendidos por semana</h3><svg viewBox="0 0 600 160" width="100%" style="max-height:190px" role="img" aria-label="Barras por semana">${[4,7,6,4].map((v,i)=>`<rect x="${40+i*140}" y="${140-v*16}" width="80" height="${v*16}" rx="6" fill="#1B7F5A"/><text x="${80+i*140}" y="${132-v*16}" text-anchor="middle" font-size="13" font-weight="700">${v}</text><text x="${80+i*140}" y="156" text-anchor="middle" font-size="12" fill="#5F6B66">Semana ${i+1}</text>`).join('')}</svg></div>
+    <p class="muted">Datos de ejemplo del prototipo.</p>`;}
+  return `<div class="web">${sideP(pa)}<div class="main"><div class="head"><h2>${h}</h2><span class="muted">Distrito de Huancayo · piloto</span></div><div class="contenido">${cont}</div></div></div>`;
+}
+
+/* ---------------------------------------------------------------- render */
+function notaHTML(){
+  const n={ciudadano:['App del ciudadano','El vecino ve en el mapa dónde está el camión y recibe un aviso cuando está a 300 m de su casa. También consulta los horarios de su sector, reporta puntos con basura acumulada y revisa en qué estado están sus reportes.'],
+           conductor:['App del conductor','El conductor inicia, pausa y finaliza su ruta mientras la app envía su ubicación. Desde aquí reporta calles bloqueadas o fallas del camión. Si se queda sin señal, las ubicaciones se guardan y se envían al recuperar la conexión.'],
+           panel:['Panel municipal','El administrador sigue a los camiones en tiempo real, atiende los reportes de los vecinos, programa rutas y horarios, gestiona a los conductores, publica comunicados y genera el informe mensual.']}[S.vista];
+  return `<aside class="nota"><h2>${n[0]}</h2><p>${n[1]}</p><p style="margin-top:10px">GeoResiduos · Grupo 10 · Datos de ejemplo.</p></aside>`;
+}
+function render(){
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected', t.dataset.v===S.vista));
+  const shot = location.hash.startsWith('#shot');
+  document.getElementById('top').style.display = shot?'none':'';
+  let html='';
+  if(S.vista==='panel') html = pantallaP();
+  else html = `<div class="phone"><div class="pantalla"><div class="status"><span>9:41</span><span>4G ▮▮▮ 85%</span></div>${S.vista==='ciudadano'?pantallaC():pantallaD()}</div></div>`;
+  $('#escena').innerHTML = html + (shot||S.vista==='panel'?'':notaHTML());
+  $('#escena').style.padding = shot?'0':'';
+  $('#escena').style.justifyContent = shot?'flex-start':'';
+}
+
+/* ---------------------------------------------------------------- eventos */
+function tick(){
+  if(S.c.avance>=0.97){detener();return}
+  S.c.avance=Math.min(0.97,S.c.avance+0.012);
+  if(!S.c.avisado && distanciaCasa()<=300 && S.c.notif){S.c.avisado=true;S.c.toast=true;setTimeout(()=>{S.c.toast=false;if(S.vista==='ciudadano'&&S.c.pantalla==='mapa')render()},5000)}
+  if(S.vista==='ciudadano'&&S.c.pantalla==='mapa')render();
+}
+function detener(){clearInterval(S.c.anim);S.c.anim=null;render()}
+function reloj(on){clearInterval(S.d.timer);S.d.timer=null;if(on)S.d.timer=setInterval(()=>{S.d.seg++;if(S.d.offline)S.d.cola++;if(S.vista==='conductor'&&S.d.pantalla==='ruta'&&!S.d.modal)render()},1000)}
+document.addEventListener('input',e=>{
+  if(e.target.id==='rp-desc')S.c.rep.desc=e.target.value;
+  if(e.target.id==='inc-desc')S.d.inc.desc=e.target.value;
+  if(e.target.id==='motivo')S.p.motivo=e.target.value;
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-v],[data-c],[data-d],[data-p],[data-acc]'); if(!b)return;
+  const t=e.target.closest('.tab'); if(t){S.vista=t.dataset.v;render();return}
+  if(b.dataset.c){S.c.pantalla=b.dataset.c;if(b.dataset.c!=='mis'||!b.dataset.back)S.c.detalle=null;if(b.dataset.c==='mis'&&b.dataset.back)S.c.detalle=null;if(b.dataset.c==='recuperar')S.c.recuperarEnviado=false;render();return}
+  if(b.dataset.d){S.d.pantalla=b.dataset.d;if(b.dataset.d==='incidencia'){S.d.inc.ok=false;S.d.inc.error=''}render();return}
+  if(b.dataset.p){S.p.pantalla=b.dataset.p;S.p.modal=null;render();return}
+  const a=b.dataset.acc, v=b.dataset.v;
+  switch(a){
+    case 'login': S.c.pantalla='mapa'; break;
+    case 'recuperar': S.c.recuperarEnviado=true; break;
+    case 'simular': if(S.c.anim){detener();return} if(S.c.avance>=0.97){S.c.avance=0.18;S.c.avisado=false} S.c.anim=setInterval(tick,450); break;
+    case 'sector': S.c.sector=v; break;
+    case 'foto': S.c.rep.foto=true; S.c.rep.error=''; break;
+    case 'enviar':
+      if(!S.c.rep.foto){S.c.rep.error='Agrega una foto: es obligatoria para reportar basura.';break}
+      if(S.c.rep.desc.trim().length<5){S.c.rep.error='Escribe una descripción breve del lugar.';break}
+      {const id='R-00'+(13+S.reportes.length-5);S.reportes.unshift({id,tipo:'BASURA',sector:'Sector A - Centro',desc:S.c.rep.desc,fecha:'Hoy 10:12',estado:'PENDIENTE',resp:'',autor:'Ana T.',hist:[['Hoy 10:12','Registrado (Pendiente)']]});S.c.rep={foto:false,desc:'',error:'',enviado:id}} break;
+    case 'nuevo': S.c.rep={foto:false,desc:'',error:'',enviado:null}; break;
+    case 'detalle': S.c.detalle=v; break;
+    case 'notif': S.c.notif=!S.c.notif; break;
+    case 'salir': S.c.pantalla='login'; break;
+    case 'iniciar': S.d.estado='INICIADO'; reloj(true); break;
+    case 'pausar': S.d.estado='PAUSADO'; reloj(false); break;
+    case 'reanudar': S.d.estado='INICIADO'; reloj(true); break;
+    case 'pedirFin': S.d.modal='fin'; S.d.motivo=''; S.d.error=''; break;
+    case 'cancelarFin': S.d.modal=null; break;
+    case 'motivo': S.d.motivo=v; S.d.error=''; break;
+    case 'finalizar': if(S.d.estado==='PAUSADO'&&!S.d.motivo){S.d.error='Elige un motivo para finalizar.';break} S.d.estado='FINALIZADO'; S.d.modal=null; reloj(false); break;
+    case 'tipoInc': S.d.inc.tipo=v; break;
+    case 'enviarInc': if(S.d.inc.desc.trim().length<5){S.d.inc.error='Escribe un detalle breve de lo que pasó.';break} S.d.inc={tipo:'BLOQUEO',desc:'',error:'',ok:true}; break;
+    case 'volverRuta': S.d.pantalla='ruta'; break;
+    case 'offline': S.d.offline=!S.d.offline; if(!S.d.offline)S.d.cola=0; break;
+    case 'selRep': S.p.sel=+v; S.p.modal=null; break;
+    case 'asignar': {const r=S.reportes[S.p.sel];const resp=$('#resp').value.split(' (')[0];r.estado='EN_ATENCION';r.resp=resp;r.hist.push(['Hoy 10:20','Asignado a '+resp])} break;
+    case 'pedirRechazo': S.p.modal='rechazo'; S.p.motivo=''; S.p.error=''; break;
+    case 'pedirReabrir': S.p.modal='reabrir'; S.p.motivo=''; S.p.error=''; break;
+    case 'cerrarModal': S.p.modal=null; break;
+    case 'confirmarModal': {if(S.p.motivo.trim().length<5){S.p.error='Escribe el motivo (mínimo 5 caracteres).';break}
+      const r=S.reportes[S.p.sel]; if(S.p.modal==='rechazo'){r.estado='RECHAZADO';r.hist.push(['Hoy 10:25','Rechazado: '+S.p.motivo])} else {r.estado='EN_ATENCION';r.hist.push(['Hoy 10:25','Reabierto: '+S.p.motivo])} S.p.modal=null} break;
+    case 'enviarCom': S.p.comunicado.enviado=true; break;
+    case 'otroCom': S.p.comunicado.enviado=false; break;
+    case 'nuevoCond': S.p.conductorNuevo=!S.p.conductorNuevo; break;
+    case 'pdf': S.p.informe=true; break;
+  }
+  render();
+});
+
+/* ---------------------------------------------------------------- capturas (#shot/vista/pantalla/opciones) */
+function aplicarHash(){
+  const h=location.hash.slice(1).split('/'); if(!h[0])return;
+  const [modo,vista,pant,op]=h; if(modo!=='shot')return;
+  S.vista=vista;
+  if(vista==='ciudadano'){S.c.pantalla=pant;
+    if(op==='cerca'){S.c.avance=0.56;S.c.toast=true}
+    if(op==='error'){S.c.rep.error='Agrega una foto: es obligatoria para reportar basura.';S.c.rep.desc='Bolsas junto al poste'}
+    if(op==='enviado'){S.c.rep.enviado='R-0013'}
+    if(op==='detalle'){S.c.detalle='R-0009'}
+    if(op==='enviadoRec'){S.c.recuperarEnviado=true}}
+  if(vista==='conductor'){S.d.pantalla=pant;
+    if(op==='iniciado'){S.d.estado='INICIADO';S.d.seg=2843}
+    if(op==='pausado'){S.d.estado='PAUSADO';S.d.seg=3120}
+    if(op==='fin'){S.d.estado='PAUSADO';S.d.seg=3120;S.d.modal='fin';S.d.error='Elige un motivo para finalizar.'}
+    if(op==='offline'){S.d.estado='INICIADO';S.d.seg=2911;S.d.offline=true;S.d.cola=12}
+    if(op==='inc'){S.d.estado='INICIADO';S.d.inc.desc='Obra en Jr. Puno, no se puede pasar'}}
+  if(vista==='panel'){S.p.pantalla=pant;
+    if(op==='sel0')S.p.sel=0;
+    if(op==='rechazo'){S.p.sel=0;S.p.modal='rechazo';S.p.error='Escribe el motivo (mínimo 5 caracteres).'}}
+}
+aplicarHash();
+render();
+</script>
+</body>
+</html>

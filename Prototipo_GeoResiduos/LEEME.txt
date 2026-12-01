@@ -1,0 +1,9 @@
+Prototipo interactivo de alta fidelidad - GeoResiduos (Grupo 10)
+
+Cómo abrirlo:
+1. Abre index.html con doble clic (Chrome, Edge o Firefox). No necesita internet ni instalar nada.
+2. Arriba elige la vista: App del ciudadano, App del conductor o Panel municipal.
+
+Enlace en línea: https://claude.ai/artifact/YVr81SyYK1jFDmg8qnm6wr (hay que compartirlo para que otros lo abran)
+
+La carpeta "capturas" tiene las pantallas usadas en el informe.
